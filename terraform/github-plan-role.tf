@@ -144,6 +144,7 @@ resource "aws_iam_role_policy" "github_plan" {
           "lambda:GetFunctionConfiguration",
           "lambda:GetPolicy",
           "lambda:ListTags",
+          "lambda:ListVersionsByFunction",
         ]
         Resource = aws_lambda_function.intake.arn
       },
