@@ -47,6 +47,28 @@ Fork the repo into your own `cgep-capstone` and add:
 
 Full brief: `docs/labs/07_01_capstone_brief.md` in the course content repo.
 
+## Known gap: API web application firewall
+
+GAP-08 is **partially addressed in the intended configuration**: the starter's
+HTTP API has access logging and throttling configured, but it does not have a
+web application firewall (WAF). AWS does not support attaching WAF directly to
+an API Gateway HTTP API. The incompatible WAF configuration was removed to
+preserve the starter API and avoid claiming protection that cannot work.
+[AWS compares HTTP and REST API WAF support here](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html).
+
+Logging records requests and throttling limits request rates; neither filters
+malicious requests as a WAF can. The API policy and deployment verification
+check logging and throttling only. This is an open security risk, not a
+production-ready or HIPAA-compliant-by-default design. Do not use real patient
+data in this learning environment.
+
+A future improvement could put CloudFront and WAF in front of the HTTP API,
+with a separately tested control preventing direct requests from bypassing
+CloudFront. That approach adds complexity and cost and must be reviewed before
+deployment. Alternatively, a REST API supports direct WAF association but
+replacing the starter API could conflict with the course requirement to retain
+starter resources.
+
 ## Framework mapping is required
 
 Your capstone must declare a primary framework: **HIPAA Security Rule**, **SOC 2 Trust Services Criteria**, or **CMMC Level 2**. Every policy carries at least one control ID from your chosen framework. Your OSCAL component's `control-implementations` reference your framework's catalog.
