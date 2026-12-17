@@ -34,6 +34,9 @@ changes require separately reviewed role permissions before the apply can
 succeed. After deployment, set `AWS_APPLY_ROLE_ARN` to the
 `github_apply_role_arn` output.
 
+The Lambda archive uses a fixed `0644` file mode so source-file permissions do
+not cause its package hash to differ between local and GitHub runners.
+
 Protect the GitHub `production` environment with required reviewers. The deploy
 job pauses at that environment before it receives deployment credentials or
 runs Terraform.
