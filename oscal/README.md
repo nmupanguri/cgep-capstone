@@ -58,6 +58,11 @@ plan, and selected live deployment checks. It does not contain the raw plan,
 reconstruct it, or independently verify the live S3 transport policy. Evidence
 is a snapshot of that run, not proof of present-day configuration.
 
+The [local evidence package](../evidence/capstone/README.md) provides
+AWS-free signature and hash verification for later run `50161259250`. It is
+not the object linked by the component and cannot independently verify current
+retention of either object.
+
 To check the linked evidence, with AWS credentials permitted to read the
 objects, use the KMS key, and read retention, plus AWS CLI, `jq`, and Cosign:
 

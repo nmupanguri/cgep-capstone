@@ -34,7 +34,14 @@ they do not verify deployed AWS controls. The
   completed its plan, policy check, apply, verification, signing, and upload.
   Its apply reported no infrastructure changes.
 
-To verify that run's evidence, install AWS CLI, `jq`, and Cosign. The S3
+For verification without AWS access, use the [local evidence package](evidence/capstone/README.md)
+from later run `50161259250`. Its instructions check the bundle's SHA-256 and
+Cosign signature. Its unsigned retention observation is a point-in-time record,
+not independent proof of current Object Lock retention. The OSCAL component
+links to a different, earlier run; see the [OSCAL evidence guide](oscal/README.md#evidence).
+
+To verify the earlier production run `50156977447` directly in AWS, install
+AWS CLI, `jq`, and Cosign. The S3
 objects are **private**: the assessor needs authorized access to read the
 objects, use the KMS key, and read Object Lock retention. Access must be
 arranged by the account owner; do not make the vault public.
