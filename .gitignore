@@ -12,5 +12,13 @@ crash.log
 terraform/lambda/handler.zip
 
 # Local
-evidence/
+evidence/*
+!evidence/capstone/
+evidence/capstone/*
+!evidence/capstone/README.md
+!evidence/capstone/receipt.json
+!evidence/capstone/retention-observation.json
+!evidence/capstone/evidence-50161259250-62334aa7a63ca22f22254acc70cd7224de30b8cc.tar.gz
+!evidence/capstone/evidence-50161259250-62334aa7a63ca22f22254acc70cd7224de30b8cc.tar.gz.sha256
+!evidence/capstone/evidence-50161259250-62334aa7a63ca22f22254acc70cd7224de30b8cc.tar.gz.sigstore.json
 .DS_Store

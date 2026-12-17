@@ -1,0 +1,11 @@
+{
+  "description": "Unsigned project-recorded point-in-time AWS S3 retention observation; not independent proof of current retention.",
+  "observed_at_utc": "2026-12-17T21:52:20Z",
+  "bucket": "acme-health-intake-evidence-e7e9df04",
+  "key": "runs/50161259250/evidence-50161259250-62334aa7a63ca22f22254acc70cd7224de30b8cc.tar.gz",
+  "version_id": "1AKGkolwdz1sixs9H88hhJiZJ.f3a_GU",
+  "retention": {
+    "Mode": "GOVERNANCE",
+    "RetainUntilDate": "2027-01-16T21:27:15.769000+00:00"
+  }
+}
