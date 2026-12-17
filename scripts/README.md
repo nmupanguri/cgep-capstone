@@ -62,11 +62,20 @@ logging and throttling,
 but does not verify WAF protection; see the [known gap](../README.md#known-gap-api-web-application-firewall).
 Lambda reserved concurrency is verified separately using `get-function-concurrency`.
 Run its local regression checks with `bash test/verify-deployment.sh`.
-`capture-evidence.sh` packages the plan,
-policy results, deployment verification, and checksums; it deliberately does
-not package Terraform state. The workflow signs the bundle with keyless Cosign
-and uploads the bundle plus signature and SHA-256 sidecars to the Object
-Lock-enabled vault.
+`capture-evidence.sh` packages an allowlisted plan-action summary and digest,
+policy outcome counts, selected deployment-check results, and checksums. It
+does not package the raw plan or the full deployment-verification record: a
+Terraform plan can contain prior state and sensitive values, and Lambda
+configuration can contain environment variables. These raw inputs still exist
+temporarily on the runner. Run the minimization tests with
+`bash test/capture-evidence.sh`.
+
+The plan digest can identify the original plan if it is separately available;
+the summary cannot reconstruct the plan or rerun the policy checks. The workflow
+signs the bundle with keyless Cosign and uploads the bundle plus signature and
+SHA-256 sidecars to the Object Lock-enabled vault. When adding a HIPAA policy,
+update the required namespace lists in both `policy-gate.sh` and
+`capture-evidence.sh`.
 
 `verify-evidence.sh <bucket> <run-id> <commit-sha>` verifies the downloaded
 bundle hash, GitHub OIDC signature identity, and active GOVERNANCE retention.
