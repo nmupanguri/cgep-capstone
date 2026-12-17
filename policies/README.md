@@ -26,9 +26,11 @@ non-compliant fixtures. Run the tests and check a saved plan with:
 opa test policies -v
 terraform -chdir=terraform plan -out=/tmp/capstone.tfplan
 terraform -chdir=terraform show -json /tmp/capstone.tfplan > /tmp/capstone-plan.json
-conftest test --policy policies --namespace 'compliance.hipaa.*' /tmp/capstone-plan.json
+scripts/policy-gate.sh --plan /tmp/capstone-plan.json --results /tmp/capstone-policy-results.json
 ```
 
+The gate selects each HIPAA namespace explicitly and fails if a required
+namespace has no successful checks, avoiding an empty-policy pass.
 The checks prove that the declared Terraform plan contains the expected
 configuration. They do not prove that AWS has applied it or that a deployed
 environment remains compliant; those require post-deployment verification and
