@@ -15,6 +15,9 @@ specific configuration resources and values listed below.
 
 GAP-07 is remediated in Terraform by narrowing the Lambda role's data-store
 actions. The policy suite currently concentrates on the six policies above.
+The GAP-08 policy checks API access logging and throttling only; it does not
+check for WAF protection. The WAF portion remains an open gap, as explained in
+the [project README](../README.md#known-gap-api-web-application-firewall).
 
 Each policy has a matching file under `tests/` with compliant and
 non-compliant fixtures. Run the tests and check a saved plan with:

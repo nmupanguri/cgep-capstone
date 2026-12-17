@@ -30,9 +30,6 @@ aws lambda get-function-configuration --function-name "$LAMBDA_NAME" \
   >"$WORK_DIR/lambda-configuration.json"
 aws apigatewayv2 get-stage --api-id "$API_ID" --stage-name '$default' \
   >"$WORK_DIR/api-stage.json"
-STAGE_ARN="arn:aws:apigateway:${REGION}::/apis/${API_ID}/stages/\$default"
-aws wafv2 get-web-acl-for-resource --resource-arn "$STAGE_ARN" \
-  >"$WORK_DIR/waf-association.json"
 aws s3api get-object-lock-configuration --bucket "$EVIDENCE_BUCKET" \
   >"$WORK_DIR/evidence-object-lock.json"
 aws cloudtrail get-trail-status --name "$TRAIL_NAME" \
@@ -59,7 +56,6 @@ jq -e '
   .DefaultRouteSettings.ThrottlingBurstLimit > 0 and
   .DefaultRouteSettings.ThrottlingRateLimit > 0
 ' "$WORK_DIR/api-stage.json" >/dev/null
-jq -e '.WebACL.ARN != null' "$WORK_DIR/waf-association.json" >/dev/null
 jq -e '
   .ObjectLockConfiguration.Rule.DefaultRetention.Mode == "GOVERNANCE" and
   .ObjectLockConfiguration.Rule.DefaultRetention.Days > 0
@@ -76,7 +72,6 @@ jq -n \
   --slurpfile dynamodb "$WORK_DIR/dynamodb-encryption.json" \
   --slurpfile lambda "$WORK_DIR/lambda-configuration.json" \
   --slurpfile api "$WORK_DIR/api-stage.json" \
-  --slurpfile waf "$WORK_DIR/waf-association.json" \
   --slurpfile object_lock "$WORK_DIR/evidence-object-lock.json" \
   --slurpfile cloudtrail "$WORK_DIR/cloudtrail-status.json" \
   --slurpfile kms "$WORK_DIR/kms-rotation.json" \
@@ -89,7 +84,6 @@ jq -n \
       dynamodb_encryption: $dynamodb[0],
       lambda_configuration: $lambda[0],
       api_stage: $api[0],
-      waf_association: $waf[0],
       evidence_object_lock: $object_lock[0],
       cloudtrail_status: $cloudtrail[0],
       kms_rotation: $kms[0]

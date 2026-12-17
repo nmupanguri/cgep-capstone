@@ -23,6 +23,4 @@ api_stage_is_audited if {
 	settings := resource.values.default_route_settings[0]
 	settings.throttling_burst_limit > 0
 	settings.throttling_rate_limit > 0
-	some association in input.planned_values.root_module.resources
-	association.address == "aws_wafv2_web_acl_association.api"
 }

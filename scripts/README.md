@@ -31,7 +31,9 @@ resulting bucket name as `TF_STATE_BUCKET`.
 
 `policy-gate.sh` runs the HIPAA Conftest namespaces and fails the workflow on a
 policy denial. `verify-deployment.sh` reads live AWS configuration after apply
-and emits a verification record. `capture-evidence.sh` packages the plan,
+and emits a verification record. It checks API access logging and throttling,
+but does not verify WAF protection; see the [known gap](../README.md#known-gap-api-web-application-firewall).
+`capture-evidence.sh` packages the plan,
 policy results, deployment verification, and checksums; it deliberately does
 not package Terraform state. The workflow signs the bundle with keyless Cosign
 and uploads the bundle plus signature and SHA-256 sidecars to the Object

@@ -233,7 +233,7 @@ resource "aws_lambda_function" "intake" {
 
 ######################################################################
 # API Gateway — HTTP API in front of the Lambda.
-# The governance layer adds access logging, throttling, and a regional WAF.
+# The governance layer adds access logging and throttling.
 ######################################################################
 
 resource "aws_apigatewayv2_api" "intake" {
