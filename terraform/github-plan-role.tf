@@ -150,7 +150,7 @@ resource "aws_iam_role_policy" "github_plan" {
       {
         Sid      = "ReadTableMetadata"
         Effect   = "Allow"
-        Action   = ["dynamodb:DescribeTable", "dynamodb:ListTagsOfResource"]
+        Action   = ["dynamodb:DescribeContinuousBackups", "dynamodb:DescribeTable", "dynamodb:ListTagsOfResource"]
         Resource = aws_dynamodb_table.intake.arn
       },
       {
@@ -163,7 +163,7 @@ resource "aws_iam_role_policy" "github_plan" {
         Sid      = "ReadLogGroupTags"
         Effect   = "Allow"
         Action   = ["logs:ListTagsForResource", "logs:ListTagsLogGroup"]
-        Resource = "${aws_cloudwatch_log_group.api_access.arn}:*"
+        Resource = [aws_cloudwatch_log_group.api_access.arn, "${aws_cloudwatch_log_group.api_access.arn}:*"]
       },
     ]
   })
