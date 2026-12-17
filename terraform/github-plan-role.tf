@@ -150,7 +150,7 @@ resource "aws_iam_role_policy" "github_plan" {
       {
         Sid      = "ReadTableMetadata"
         Effect   = "Allow"
-        Action   = ["dynamodb:DescribeContinuousBackups", "dynamodb:DescribeTable", "dynamodb:ListTagsOfResource"]
+        Action   = ["dynamodb:DescribeContinuousBackups", "dynamodb:DescribeTable", "dynamodb:DescribeTimeToLive", "dynamodb:ListTagsOfResource"]
         Resource = aws_dynamodb_table.intake.arn
       },
       {
