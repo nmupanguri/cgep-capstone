@@ -1,0 +1,144 @@
+name: GRC Gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: acme-health-terraform-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  TF_WORKING_DIR: terraform
+
+jobs:
+  pull-request-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure read-only AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+          terraform_wrapper: false
+
+      - name: Install Conftest
+        run: |
+          curl -fsSL https://github.com/open-policy-agent/conftest/releases/download/v0.50.0/conftest_0.50.0_Linux_x86_64.tar.gz \
+            | tar -xz -C "$RUNNER_TEMP" conftest
+          sudo install "$RUNNER_TEMP/conftest" /usr/local/bin/conftest
+
+      - name: Plan
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: |
+          test -n "$TF_STATE_BUCKET" || { echo "Repository variable TF_STATE_BUCKET is required." >&2; exit 1; }
+          terraform -chdir="$TF_WORKING_DIR" init -input=false -backend-config="bucket=$TF_STATE_BUCKET"
+          terraform -chdir="$TF_WORKING_DIR" validate
+          terraform -chdir="$TF_WORKING_DIR" plan -input=false -out="$RUNNER_TEMP/tfplan"
+          terraform -chdir="$TF_WORKING_DIR" show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/plan.json"
+
+      - name: Policy check
+        run: |
+          scripts/policy-gate.sh \
+            --plan "$RUNNER_TEMP/plan.json" \
+            --results "$RUNNER_TEMP/conftest-results.json"
+
+  deploy-and-evidence:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure deployment AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+          terraform_wrapper: false
+
+      - name: Install Conftest
+        run: |
+          curl -fsSL https://github.com/open-policy-agent/conftest/releases/download/v0.50.0/conftest_0.50.0_Linux_x86_64.tar.gz \
+            | tar -xz -C "$RUNNER_TEMP" conftest
+          sudo install "$RUNNER_TEMP/conftest" /usr/local/bin/conftest
+
+      - name: Plan
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: |
+          test -n "$TF_STATE_BUCKET" || { echo "Repository variable TF_STATE_BUCKET is required." >&2; exit 1; }
+          terraform -chdir="$TF_WORKING_DIR" init -input=false -backend-config="bucket=$TF_STATE_BUCKET"
+          terraform -chdir="$TF_WORKING_DIR" validate
+          terraform -chdir="$TF_WORKING_DIR" plan -input=false -out="$RUNNER_TEMP/tfplan"
+          terraform -chdir="$TF_WORKING_DIR" show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/plan.json"
+
+      - name: Policy check
+        run: |
+          scripts/policy-gate.sh \
+            --plan "$RUNNER_TEMP/plan.json" \
+            --results "$RUNNER_TEMP/conftest-results.json"
+
+      - name: Apply
+        run: terraform -chdir="$TF_WORKING_DIR" apply -input=false "$RUNNER_TEMP/tfplan"
+
+      - name: Verify deployed configuration
+        run: scripts/verify-deployment.sh "$RUNNER_TEMP/deployment-verification.json"
+
+      - name: Capture evidence bundle
+        env:
+          EVIDENCE_VAULT: ${{ vars.EVIDENCE_VAULT }}
+        run: |
+          test -n "$EVIDENCE_VAULT" || { echo "Repository variable EVIDENCE_VAULT is required." >&2; exit 1; }
+          scripts/capture-evidence.sh \
+            --plan "$RUNNER_TEMP/plan.json" \
+            --policy-results "$RUNNER_TEMP/conftest-results.json" \
+            --deployment-verification "$RUNNER_TEMP/deployment-verification.json" \
+            --run-id "$GITHUB_RUN_ID" \
+            --commit "$GITHUB_SHA" \
+            --output-dir "$RUNNER_TEMP/evidence"
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v3
+        with:
+          cosign-release: v2.2.4
+
+      - name: Sign bundle
+        run: |
+          BUNDLE="$RUNNER_TEMP/evidence/evidence-${GITHUB_RUN_ID}-${GITHUB_SHA}.tar.gz"
+          cosign sign-blob --yes --bundle "${BUNDLE}.sigstore.json" "$BUNDLE"
+
+      - name: Upload signed evidence to vault
+        env:
+          EVIDENCE_VAULT: ${{ vars.EVIDENCE_VAULT }}
+        run: |
+          BUNDLE="$RUNNER_TEMP/evidence/evidence-${GITHUB_RUN_ID}-${GITHUB_SHA}.tar.gz"
+          KEY_PREFIX="runs/${GITHUB_RUN_ID}"
+          aws s3 cp "$BUNDLE" "s3://${EVIDENCE_VAULT}/${KEY_PREFIX}/"
+          aws s3 cp "${BUNDLE}.sha256" "s3://${EVIDENCE_VAULT}/${KEY_PREFIX}/"
+          aws s3 cp "${BUNDLE}.sigstore.json" "s3://${EVIDENCE_VAULT}/${KEY_PREFIX}/"
