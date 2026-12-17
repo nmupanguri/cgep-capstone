@@ -1,0 +1,101 @@
+{
+  "component-definition": {
+    "uuid": "edeaf8e0-f06b-4db2-8153-067b3df0e9fc",
+    "metadata": {
+      "title": "Acme Health Patient Intake API control implementation",
+      "last-modified": "2026-12-17T20:09:22Z",
+      "version": "1.0.0",
+      "oscal-version": "1.1.3",
+      "remarks": "The catalog is project-authored, not an official HIPAA or NIST catalog. The linked evidence is a point-in-time pipeline record and does not establish complete HIPAA compliance."
+    },
+    "components": [
+      {
+        "uuid": "c295b6d1-9c10-4d47-a185-8667f4725d40",
+        "type": "software",
+        "title": "Patient Intake API and AWS infrastructure",
+        "description": "The starter API and its Terraform-managed AWS resources, including the uploads bucket, intake table, API access logging, and management-event trail.",
+        "control-implementations": [
+          {
+            "uuid": "d30911e8-9fd1-4984-8f97-18b1450e430e",
+            "source": "../catalogs/hipaa-security-rule.json",
+            "description": "Partial technical support for selected HIPAA Security Rule provisions, using a project-authored catalog based on the cited regulatory sections and NIST guidance.",
+            "implemented-requirements": [
+              {
+                "uuid": "9782c642-9f19-4f3d-b2a3-cbf8f64e5c23",
+                "control-id": "hipaa-164-308-a-7",
+                "description": "Uploads bucket versioning retains previous object versions and can support recovery. Versioning alone is not a complete backup strategy or contingency plan, and recovery procedures have not been demonstrated by this evidence.",
+                "props": [
+                  { "name": "implementation-status", "value": "partial" },
+                  { "name": "hipaa-citation", "value": "45 CFR 164.308(a)(7)" },
+                  { "name": "terraform-resource", "value": "aws_s3_bucket_versioning.uploads" }
+                ],
+                "links": [
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-evidence-e7e9df04/runs/50138759634/evidence-50138759634-69002bbe540e19b9e8005be21ef721f8a531c475.tar.gz",
+                    "text": "Signed pipeline record with an uploads versioning deployment check."
+                  }
+                ]
+              },
+              {
+                "uuid": "82ca297f-8c1b-4b74-b64c-7becf5baed90",
+                "control-id": "hipaa-164-312-a-2-iv",
+                "description": "The uploads bucket and intake table are configured for server-side encryption using the workload KMS key. This is only part of the encryption and decryption specification and does not assess every system or procedure handling electronic protected health information.",
+                "props": [
+                  { "name": "implementation-status", "value": "partial" },
+                  { "name": "hipaa-citation", "value": "45 CFR 164.312(a)(2)(iv)" },
+                  { "name": "terraform-resource", "value": "aws_s3_bucket_server_side_encryption_configuration.uploads" },
+                  { "name": "terraform-resource", "value": "aws_dynamodb_table.intake" },
+                  { "name": "terraform-resource", "value": "aws_kms_key.workload" }
+                ],
+                "links": [
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-evidence-e7e9df04/runs/50138759634/evidence-50138759634-69002bbe540e19b9e8005be21ef721f8a531c475.tar.gz",
+                    "text": "Signed pipeline record with uploads and DynamoDB KMS encryption checks."
+                  }
+                ]
+              },
+              {
+                "uuid": "2007f523-ebb8-4f44-8094-51510783bb34",
+                "control-id": "hipaa-164-312-b",
+                "description": "API Gateway access logging and a multi-region CloudTrail management-event trail record aspects of activity. CloudTrail management events are not a complete record of application data access, and logging alone does not demonstrate examination of records.",
+                "props": [
+                  { "name": "implementation-status", "value": "partial" },
+                  { "name": "hipaa-citation", "value": "45 CFR 164.312(b)" },
+                  { "name": "terraform-resource", "value": "aws_apigatewayv2_stage.default" },
+                  { "name": "terraform-resource", "value": "aws_cloudwatch_log_group.api_access" },
+                  { "name": "terraform-resource", "value": "aws_cloudtrail.management" }
+                ],
+                "links": [
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-evidence-e7e9df04/runs/50138759634/evidence-50138759634-69002bbe540e19b9e8005be21ef721f8a531c475.tar.gz",
+                    "text": "Signed pipeline record with API access-logging and CloudTrail logging checks."
+                  }
+                ]
+              },
+              {
+                "uuid": "66ebb6ea-6787-4877-88bd-5dd1b53c8a56",
+                "control-id": "hipaa-164-312-e-1",
+                "description": "The uploads bucket policy denies S3 requests using insecure transport. This does not establish end-to-end transmission security for every system connection; Lambda VPC placement alone does not prove encryption in transit.",
+                "props": [
+                  { "name": "implementation-status", "value": "partial" },
+                  { "name": "hipaa-citation", "value": "45 CFR 164.312(e)(1)" },
+                  { "name": "terraform-resource", "value": "aws_s3_bucket_policy.uploads" }
+                ],
+                "links": [
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-evidence-e7e9df04/runs/50138759634/evidence-50138759634-69002bbe540e19b9e8005be21ef721f8a531c475.tar.gz",
+                    "text": "Signed pipeline record with policy-gate outcome counts; it does not contain the raw plan or an independent live TLS-policy check."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
