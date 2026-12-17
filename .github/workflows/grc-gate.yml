@@ -49,9 +49,11 @@ jobs:
       - name: Plan
         env:
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_STATE_KMS_KEY_ARN: ${{ vars.TF_STATE_KMS_KEY_ARN }}
         run: |
           test -n "$TF_STATE_BUCKET" || { echo "Repository variable TF_STATE_BUCKET is required." >&2; exit 1; }
-          terraform -chdir="$TF_WORKING_DIR" init -input=false -backend-config="bucket=$TF_STATE_BUCKET"
+          test -n "$TF_STATE_KMS_KEY_ARN" || { echo "Repository variable TF_STATE_KMS_KEY_ARN is required." >&2; exit 1; }
+          terraform -chdir="$TF_WORKING_DIR" init -input=false -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="kms_key_id=$TF_STATE_KMS_KEY_ARN"
           terraform -chdir="$TF_WORKING_DIR" validate
           terraform -chdir="$TF_WORKING_DIR" plan -input=false -out="$RUNNER_TEMP/tfplan"
           terraform -chdir="$TF_WORKING_DIR" show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/plan.json"
@@ -91,9 +93,11 @@ jobs:
       - name: Plan
         env:
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_STATE_KMS_KEY_ARN: ${{ vars.TF_STATE_KMS_KEY_ARN }}
         run: |
           test -n "$TF_STATE_BUCKET" || { echo "Repository variable TF_STATE_BUCKET is required." >&2; exit 1; }
-          terraform -chdir="$TF_WORKING_DIR" init -input=false -backend-config="bucket=$TF_STATE_BUCKET"
+          test -n "$TF_STATE_KMS_KEY_ARN" || { echo "Repository variable TF_STATE_KMS_KEY_ARN is required." >&2; exit 1; }
+          terraform -chdir="$TF_WORKING_DIR" init -input=false -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="kms_key_id=$TF_STATE_KMS_KEY_ARN"
           terraform -chdir="$TF_WORKING_DIR" validate
           terraform -chdir="$TF_WORKING_DIR" plan -input=false -out="$RUNNER_TEMP/tfplan"
           terraform -chdir="$TF_WORKING_DIR" show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/plan.json"

@@ -28,6 +28,8 @@ aws dynamodb describe-table --table-name "$INTAKE_TABLE" --query Table.SSEDescri
   >"$WORK_DIR/dynamodb-encryption.json"
 aws lambda get-function-configuration --function-name "$LAMBDA_NAME" \
   >"$WORK_DIR/lambda-configuration.json"
+aws lambda get-function-concurrency --function-name "$LAMBDA_NAME" \
+  >"$WORK_DIR/lambda-concurrency.json"
 aws apigatewayv2 get-stage --api-id "$API_ID" --stage-name '$default' \
   >"$WORK_DIR/api-stage.json"
 aws s3api get-object-lock-configuration --bucket "$EVIDENCE_BUCKET" \
@@ -48,9 +50,12 @@ jq -e '
   (.VpcConfig.SubnetIds | length > 0) and
   (.VpcConfig.SecurityGroupIds | length > 0) and
   .TracingConfig.Mode == "Active" and
-  .ReservedConcurrentExecutions > 0 and
   (.DeadLetterConfig.TargetArn | length > 0)
 ' "$WORK_DIR/lambda-configuration.json" >/dev/null
+if ! jq -e '.ReservedConcurrentExecutions > 0' "$WORK_DIR/lambda-concurrency.json" >/dev/null; then
+  echo "deployment-verification: Lambda reserved concurrency is missing or not positive" >&2
+  exit 1
+fi
 jq -e '
   (.AccessLogSettings.DestinationArn | length > 0) and
   .DefaultRouteSettings.ThrottlingBurstLimit > 0 and
@@ -71,6 +76,7 @@ jq -n \
   --slurpfile versioning "$WORK_DIR/s3-versioning.json" \
   --slurpfile dynamodb "$WORK_DIR/dynamodb-encryption.json" \
   --slurpfile lambda "$WORK_DIR/lambda-configuration.json" \
+  --slurpfile lambda_concurrency "$WORK_DIR/lambda-concurrency.json" \
   --slurpfile api "$WORK_DIR/api-stage.json" \
   --slurpfile object_lock "$WORK_DIR/evidence-object-lock.json" \
   --slurpfile cloudtrail "$WORK_DIR/cloudtrail-status.json" \
@@ -83,6 +89,7 @@ jq -n \
       uploads_versioning: $versioning[0],
       dynamodb_encryption: $dynamodb[0],
       lambda_configuration: $lambda[0],
+      lambda_concurrency: $lambda_concurrency[0],
       api_stage: $api[0],
       evidence_object_lock: $object_lock[0],
       cloudtrail_status: $cloudtrail[0],
