@@ -17,6 +17,23 @@ role needs narrowly scoped permissions to update this
 workload, access its state lock, and write evidence to the evidence vault.
 Do not use long-lived AWS access keys or broad administrator permissions.
 
+The plan role in `terraform/github-plan-role.tf` reuses the existing GitHub OIDC
+provider and trusts this repository's immutable owner and repository IDs for
+pull-request jobs only. It can read the sensitive Terraform state and
+account-wide regional infrastructure metadata, and can write only the state
+lock object. Do not run untrusted pull-request code with this role. The role
+does not grant access to workload S3 objects or DynamoDB table items.
+After deployment, set `AWS_PLAN_ROLE_ARN` to the `github_plan_role_arn` output.
+
+The initial deployment role in `terraform/github-deploy-role.tf` trusts only
+jobs using this repository's `production` environment. In addition to the plan
+role's read and locking access, it can write Terraform state and upload evidence
+under the vault's `runs/` prefix. It cannot change workload infrastructure.
+This supports a no-change apply to demonstrate the pipeline; infrastructure
+changes require separately reviewed role permissions before the apply can
+succeed. After deployment, set `AWS_APPLY_ROLE_ARN` to the
+`github_apply_role_arn` output.
+
 Protect the GitHub `production` environment with required reviewers. The deploy
 job pauses at that environment before it receives deployment credentials or
 runs Terraform.

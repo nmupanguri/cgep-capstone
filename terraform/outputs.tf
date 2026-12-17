@@ -22,6 +22,16 @@ output "api_id" {
   description = "API Gateway identifier used for deployed configuration verification."
 }
 
+output "github_plan_role_arn" {
+  value       = aws_iam_role.github_plan.arn
+  description = "GitHub Actions OIDC role for pull-request Terraform plans."
+}
+
+output "github_apply_role_arn" {
+  value       = aws_iam_role.github_deploy.arn
+  description = "GitHub Actions OIDC role for approved no-change deployment and evidence upload."
+}
+
 output "vpc_id" {
   value = aws_vpc.main.id
 }
