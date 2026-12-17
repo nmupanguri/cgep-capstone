@@ -149,7 +149,7 @@ complete organizational risk analysis, tested contingency plan, ongoing
 monitoring, or independent compliance assessment demonstrated here. The
 project-authored catalog's grading acceptance is unconfirmed. The repository
 defines its KMS and S3 resources in the root Terraform configuration rather
-than the reusable module suggested in the companion guide. It still needs
-concise grader-facing verification instructions and a final submission
-review. Existing AWS resources and retained evidence may incur ongoing
-charges; retention and safe teardown need separate consideration and approval.
+than the reusable module suggested in the companion guide. A final submission
+review remains necessary. Existing AWS resources and retained evidence may
+incur ongoing charges; retention and safe teardown need separate consideration
+and approval.

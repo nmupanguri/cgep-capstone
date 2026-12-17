@@ -1,102 +1,78 @@
-# cgep-app-starter
+# Acme Health: GRC Engineering Capstone
 
-> Patient Intake API for "Acme Health". The deliberately-flawed workload your **CGE-P capstone** wraps with GRC controls.
+This project governs a fictional Patient Intake API using the **HIPAA Security
+Rule** as its primary framework. Terraform configures AWS infrastructure, Rego
+policies check plans, GitHub Actions produces signed evidence, and OSCAL links
+selected controls to resources and evidence. See [WRITEUP.md](WRITEUP.md) for
+the design decisions, control coverage, and outstanding work.
 
-## What this is
+This is a learning environment, not a HIPAA compliance determination or a
+production-ready system. Use synthetic data only.
 
-A minimal AWS workload: VPC, Lambda, API Gateway, DynamoDB, S3. It ingests patient intake submissions over HTTPS. Think of it as a system you have just inherited from an engineering team and been asked to make audit-defensible.
+## Grader verification
 
-This repository ships **non-compliant on purpose**. Your job in the capstone is not to rewrite this app. Your job is to wrap it with the four CGE-P layers (Terraform GRC baseline, Rego policies, GitHub Actions evidence pipeline, OSCAL component) so the same workload becomes audit-defensible against HIPAA, SOC 2, and CMMC L2.
-
-## The deploy gate
-
-If you cannot deploy this starter, you cannot pass the capstone. Real GRC engineers inherit working systems. Step zero is making the system run.
+From the repository root, with [OPA](https://www.openpolicyagent.org/docs/latest/#running-opa)
+and `jq` installed:
 
 ```bash
-git clone https://github.com/GRCEngClub/cgep-app-starter
-cd cgep-app-starter
-
-# Confirm you're authenticated to the right account:
-make creds AWS_PROFILE=<your-sandbox-profile>
-
-make deploy AWS_PROFILE=<your-sandbox-profile>
-make test    AWS_PROFILE=<your-sandbox-profile>
+opa test policies -v
+bash test/policy-gate.sh
 ```
 
-> **AWS SSO note:** if your profile is SSO-based, Terraform's AWS provider can fail to read it directly with `failed to find SSO session section`. The Makefile's `eval $(aws configure export-credentials)` pattern handles this. If you're running `terraform` commands by hand, do the same export first.
+The first command runs compliant and non-compliant Rego fixtures. The second
+tests that the gate rejects missing policy evaluations. These are local tests;
+they do not verify deployed AWS controls. The
+[policy guide](policies/README.md) explains the plan checks.
 
-Expected output of `make test`:
+- [Passing integration PR #1](https://github.com/nmupanguri/cgep-capstone/pull/1)
+  and [blocked negative PR #2](https://github.com/nmupanguri/cgep-capstone/pull/2)
+  demonstrate the GitHub gate. PR #2 was closed without merging.
+- The [OSCAL guide](oscal/README.md) explains catalog, profile, and component
+  validation with Trestle. The catalog is project-authored, not an official
+  HIPAA or NIST catalog; grader acceptance is unconfirmed.
+- The [production run](https://github.com/nmupanguri/cgep-capstone/actions/runs/50156977447)
+  completed its plan, policy check, apply, verification, signing, and upload.
+  Its apply reported no infrastructure changes.
 
-```json
-{
-    "submission_id": "f1e3...",
-    "status": "received"
-}
+To verify that run's evidence, install AWS CLI, `jq`, and Cosign. The S3
+objects are **private**: the assessor needs authorized access to read the
+objects, use the KMS key, and read Object Lock retention. Access must be
+arranged by the account owner; do not make the vault public.
+
+```bash
+AWS_DEFAULT_REGION=us-east-1 bash scripts/verify-evidence.sh \
+  acme-health-intake-evidence-e7e9df04 50156977447 \
+  e6e1511ebdb9194c36e2de7ef3181ef098b94456
 ```
 
-When you're done exploring: `make destroy`.
-
-## What you build on top
-
-Fork the repo into your own `cgep-capstone` and add:
-
-1. **Layer 1 — GRC baseline (Terraform).** KMS keys, an S3 evidence vault with Object Lock, a CloudTrail trail. Bring this starter's data stores under your CMK.
-2. **Layer 2 — OPA policy suite (Rego).** Five or more policies that catch the named gaps in [GAPS.md](GAPS.md). Each policy maps to at least one control from the framework you choose.
-3. **Layer 3 — GitHub Actions pipeline.** Plan → Conftest gate → apply → Cosign sign → upload to vault.
-4. **Layer 4 — OSCAL component.** A `component-definition.json` describing how your governed system implements its controls.
-
-Full brief: `docs/labs/07_01_capstone_brief.md` in the course content repo.
+The script checks the bundle hash, Cosign signature and GitHub OIDC identity,
+and active GOVERNANCE retention. Retention for this bundle was verified until
+January 16, 2027, 21:09 UTC; it must still be active when rechecked. A valid
+signature proves integrity and origin, not control effectiveness or HIPAA
+compliance. See [evidence setup and limitations](scripts/README.md#evidence-and-verification).
 
 ## Known gap: API web application firewall
 
-GAP-08 is **partially addressed in the intended configuration**: the starter's
-HTTP API has access logging and throttling configured, but it does not have a
-web application firewall (WAF). AWS does not support attaching WAF directly to
-an API Gateway HTTP API. The incompatible WAF configuration was removed to
-preserve the starter API and avoid claiming protection that cannot work.
+GAP-08 is **partially addressed**: the HTTP API has access logging and
+throttling, but no web application firewall (WAF). AWS does not support
+attaching WAF directly to an API Gateway HTTP API. The incompatible
+configuration was removed rather than claim protection that cannot work.
 [AWS compares HTTP and REST API WAF support here](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html).
 
 Logging records requests and throttling limits request rates; neither filters
-malicious requests as a WAF can. The API policy and deployment verification
-check logging and throttling only. This is an open security risk, not a
-production-ready or HIPAA-compliant-by-default design. Do not use real patient
-data in this learning environment.
+malicious requests as a WAF can. A future option is CloudFront with WAF and
+separately tested protection against direct API bypass, subject to cost,
+security review, and deployment approval.
 
-A future improvement could put CloudFront and WAF in front of the HTTP API,
-with a separately tested control preventing direct requests from bypassing
-CloudFront. That approach adds complexity and cost and must be reviewed before
-deployment. Alternatively, a REST API supports direct WAF association but
-replacing the starter API could conflict with the course requirement to retain
-starter resources.
+## Operational safety
 
-## Framework mapping is required
-
-Your capstone must declare a primary framework: **HIPAA Security Rule**, **SOC 2 Trust Services Criteria**, or **CMMC Level 2**. Every policy carries at least one control ID from your chosen framework. Your OSCAL component's `control-implementations` reference your framework's catalog.
-
-A starter mapping is in [FRAMEWORKS.md](FRAMEWORKS.md). It is not the only valid mapping. You're expected to defend yours.
-
-## Cost
-
-Roughly $0 if destroyed within an hour. Lambda + API Gateway + DynamoDB + S3 are all pay-per-use, and an empty deployment generates no traffic. CloudTrail (which you add) costs cents.
-
-## Layout
-
-```
-cgep-app-starter/
-├── README.md            # this file
-├── WORKLOAD.md          # what the API does
-├── GAPS.md              # the named flaws your policies must catch
-├── FRAMEWORKS.md        # HIPAA / SOC 2 / CMMC mapping primer
-├── Makefile             # make deploy | test | destroy
-├── terraform/
-│   ├── main.tf
-│   ├── variables.tf
-│   ├── outputs.tf
-│   └── lambda/handler.py
-└── test/
-    └── intake.sh
-```
+Deployed AWS resources and retained evidence can incur ongoing charges.
+Terraform state and plans can contain sensitive data. Do not commit them, and
+do not apply or destroy infrastructure without reviewing the plan and
+obtaining approval. See [pipeline setup](scripts/README.md) for role, state,
+and evidence details.
 
 ## License
 
-MIT. Fork freely. Submissions remain learners' own work.
+MIT. The original starter is
+[GRCEngClub/cgep-app-starter](https://github.com/GRCEngClub/cgep-app-starter).
