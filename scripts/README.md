@@ -54,9 +54,11 @@ backend to request S3-managed AES256 encryption rather than the customer key.
 
 ## Evidence and verification
 
-`policy-gate.sh` runs the HIPAA Conftest namespaces and fails the workflow on a
-policy denial. `verify-deployment.sh` reads live AWS configuration after apply
-and emits a verification record. It checks API access logging and throttling,
+`policy-gate.sh` runs each HIPAA Conftest namespace and fails the workflow on a
+policy denial or a namespace with no successful checks. Run its regression
+checks with `bash test/policy-gate.sh`. `verify-deployment.sh` reads live AWS
+configuration after apply and emits a verification record. It checks API access
+logging and throttling,
 but does not verify WAF protection; see the [known gap](../README.md#known-gap-api-web-application-firewall).
 Lambda reserved concurrency is verified separately using `get-function-concurrency`.
 Run its local regression checks with `bash test/verify-deployment.sh`.
